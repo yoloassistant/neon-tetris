@@ -424,6 +424,16 @@ body {
   margin: auto 0;
 }
 
+.welcome-tag-input {
+  width: 180px;
+  padding: 10px 14px;
+  font-size: 16px;
+}
+
+#tag-modal {
+  z-index: 20;
+}
+
 /* Mobile Controls */
 .controls {
   flex-shrink: 0;

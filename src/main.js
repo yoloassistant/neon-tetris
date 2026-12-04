@@ -28,6 +28,9 @@ const lbBtn = document.getElementById('btn-lb');
 const lbModalEl = document.getElementById('lb-modal');
 const lbListEl = document.getElementById('lb-list');
 const closeLbBtn = document.getElementById('btn-close-lb');
+const tagModalEl = document.getElementById('tag-modal');
+const welcomeTagInput = document.getElementById('welcome-tag-input');
+const saveTagBtn = document.getElementById('btn-save-tag');
 const muteBtn = document.getElementById('btn-mute');
 const pauseBtn = document.getElementById('btn-pause');
 
@@ -101,9 +104,26 @@ function getPlayerTag() {
 
 function loadPlayerTag() {
   try {
-    const saved = localStorage.getItem('neon_tetris_tag');
-    if (saved) playerNameInput.value = saved;
+    const saved = (localStorage.getItem('neon_tetris_tag') || '').trim();
+    if (saved) {
+      playerNameInput.value = saved;
+      return true;
+    }
   } catch {}
+  return false;
+}
+
+function saveWelcomeTag() {
+  const tag = (welcomeTagInput.value || '').trim().toUpperCase().slice(0, 10);
+  if (!tag) {
+    welcomeTagInput.focus();
+    return;
+  }
+  playerNameInput.value = tag;
+  try {
+    localStorage.setItem('neon_tetris_tag', tag);
+  } catch {}
+  tagModalEl.classList.add('hidden');
 }
 
 function loadLeaderboard(mode) {
@@ -690,6 +710,14 @@ function setupControls() {
     } catch {}
   });
 
+  saveTagBtn.addEventListener('click', saveWelcomeTag);
+  welcomeTagInput.addEventListener('keydown', (e) => {
+    if (e.code === 'Enter') {
+      e.preventDefault();
+      saveWelcomeTag();
+    }
+  });
+
   openLbBtn.addEventListener('click', () => openLeaderboard(selectedMode));
   lbBtn.addEventListener('click', () => openLeaderboard(isPlaying ? game.mode : selectedMode));
   closeLbBtn.addEventListener('click', () => lbModalEl.classList.add('hidden'));
@@ -860,7 +888,11 @@ async function init() {
   boardLayer.addChild(dangerBorder);
 
   setupControls();
-  loadPlayerTag();
+  const hasTag = loadPlayerTag();
+  if (!hasTag) {
+    tagModalEl.classList.remove('hidden');
+    setTimeout(() => welcomeTagInput.focus(), 50);
+  }
   updateBestDisplay();
   updateHud();
 
