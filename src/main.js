@@ -229,7 +229,9 @@ function updateBestDisplay() {
 function fitCanvas() {
   if (!app || !app.canvas) return;
   const rect = containerEl.getBoundingClientRect();
-  const scale = Math.min(rect.width / BOARD_W, rect.height / BOARD_H);
+  const availW = Math.max(100, rect.width - 4);
+  const availH = Math.max(100, rect.height - 4);
+  const scale = Math.min(availW / BOARD_W, availH / BOARD_H);
   app.canvas.style.width = `${Math.floor(BOARD_W * scale)}px`;
   app.canvas.style.height = `${Math.floor(BOARD_H * scale)}px`;
 }
