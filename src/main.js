@@ -30,6 +30,8 @@ const lbListEl = document.getElementById('lb-list');
 const closeLbBtn = document.getElementById('btn-close-lb');
 const tagModalEl = document.getElementById('tag-modal');
 const welcomeTagInput = document.getElementById('welcome-tag-input');
+const welcomeTagNotice = document.getElementById('welcome-tag-notice');
+const tagNoticeEl = document.getElementById('tag-notice');
 const saveTagBtn = document.getElementById('btn-save-tag');
 const muteBtn = document.getElementById('btn-mute');
 const pauseBtn = document.getElementById('btn-pause');
@@ -135,10 +137,42 @@ function loadLeaderboard(mode) {
   }
 }
 
+function tagExistsInLeaderboards(tag) {
+  if (!tag) return false;
+  return Object.keys(MODES).some((m) =>
+    loadLeaderboard(m).some((item) => item.name === tag)
+  );
+}
+
+function updateTagNotice(rawVal, noticeEl) {
+  const tag = (rawVal || '').trim().toUpperCase().slice(0, 10);
+  if (tag && tagExistsInLeaderboards(tag)) {
+    noticeEl.textContent = `⚠ Tag "${tag}" exists — scores update its record.`;
+  } else {
+    noticeEl.textContent = '';
+  }
+}
+
 function recordLeaderboard(mode, value, lines) {
-  const list = loadLeaderboard(mode);
-  const entry = { name: getPlayerTag(), value, lines, ts: Date.now() };
-  list.push(entry);
+  const rawList = loadLeaderboard(mode);
+  const tag = getPlayerTag();
+
+  // Deduplicate by tag, keeping best score (or fastest time for sprint)
+  const byTag = new Map();
+  for (const item of rawList) {
+    const prev = byTag.get(item.name);
+    const better = !prev || (mode === 'sprint' ? item.value < prev.value : item.value > prev.value);
+    if (better) byTag.set(item.name, item);
+  }
+
+  const existing = byTag.get(tag);
+  const shouldUpdate =
+    !existing || (mode === 'sprint' ? value < existing.value : value > existing.value);
+  if (shouldUpdate) {
+    byTag.set(tag, { name: tag, value, lines, ts: Date.now() });
+  }
+
+  const list = Array.from(byTag.values());
   if (mode === 'sprint') {
     list.sort((a, b) => a.value - b.value);
   } else {
@@ -148,7 +182,7 @@ function recordLeaderboard(mode, value, lines) {
   try {
     localStorage.setItem(`neon_tetris_lb_${mode}`, JSON.stringify(top5));
   } catch {}
-  const idx = top5.indexOf(entry);
+  const idx = top5.findIndex((item) => item.name === tag);
   return idx >= 0 ? idx + 1 : null;
 }
 
@@ -705,12 +739,16 @@ function setupControls() {
   });
 
   playerNameInput.addEventListener('input', () => {
+    updateTagNotice(playerNameInput.value, tagNoticeEl);
     try {
       localStorage.setItem('neon_tetris_tag', getPlayerTag());
     } catch {}
   });
 
   saveTagBtn.addEventListener('click', saveWelcomeTag);
+  welcomeTagInput.addEventListener('input', () => {
+    updateTagNotice(welcomeTagInput.value, welcomeTagNotice);
+  });
   welcomeTagInput.addEventListener('keydown', (e) => {
     if (e.code === 'Enter') {
       e.preventDefault();
@@ -852,6 +890,9 @@ async function init() {
   containerEl.appendChild(app.canvas);
   fitCanvas();
   window.addEventListener('resize', fitCanvas);
+  if (typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(fitCanvas).observe(containerEl);
+  }
 
   sheet = await PIXI.Assets.load('assets/sprites/blocks.json');
 

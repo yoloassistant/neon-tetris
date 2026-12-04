@@ -35,16 +35,17 @@ body {
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  padding: env(safe-area-inset-top, 6px) 10px env(safe-area-inset-bottom, 8px);
-  gap: 6px;
+  overflow: hidden;
+  padding: max(4px, env(safe-area-inset-top)) 8px max(6px, env(safe-area-inset-bottom));
+  gap: 4px;
 }
 
 /* Top HUD */
 .hud {
   display: grid;
-  grid-template-columns: 64px 1fr 64px;
+  grid-template-columns: 60px 1fr 60px;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   flex-shrink: 0;
 }
 
@@ -52,12 +53,12 @@ body {
   background: var(--panel);
   border: 1px solid var(--border);
   border-radius: 10px;
-  padding: 4px;
+  padding: 3px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  height: 62px;
+  height: 54px;
   box-shadow: 0 0 12px rgba(0, 230, 255, 0.08);
 }
 
@@ -66,23 +67,23 @@ body {
   font-weight: 700;
   letter-spacing: 0.1em;
   color: var(--muted);
-  margin-bottom: 2px;
+  margin-bottom: 1px;
 }
 
 .preview-canvas {
-  width: 44px;
-  height: 40px;
+  width: 40px;
+  height: 36px;
 }
 
 .stats-bar {
   background: var(--panel);
   border: 1px solid var(--border);
   border-radius: 10px;
-  padding: 6px 10px;
+  padding: 4px 8px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 62px;
+  height: 54px;
 }
 
 .stat {
@@ -142,12 +143,16 @@ body {
 #pixi-container {
   width: 100%;
   height: 100%;
+  overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
 #pixi-container canvas {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
   border-radius: 12px;
   box-shadow: 0 0 28px rgba(0, 230, 255, 0.16), inset 0 0 12px rgba(0, 0, 0, 0.6);
   touch-action: none;
@@ -434,6 +439,14 @@ body {
   z-index: 20;
 }
 
+.tag-notice {
+  font-size: 11px;
+  font-weight: 700;
+  color: #ffd200;
+  min-height: 14px;
+  max-width: 260px;
+}
+
 /* Mobile Controls */
 .controls {
   flex-shrink: 0;
@@ -456,7 +469,7 @@ body {
 }
 
 .ctrl-btn {
-  height: 52px;
+  height: clamp(40px, 6.2dvh, 50px);
   border-radius: 12px;
   border: 1px solid rgba(0, 230, 255, 0.25);
   background: linear-gradient(180deg, rgba(28, 38, 72, 0.9), rgba(14, 20, 40, 0.95));
