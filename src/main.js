@@ -21,7 +21,13 @@ const overlaySub = document.getElementById('overlay-sub');
 const bestRecordEl = document.getElementById('best-record');
 const modeBannerEl = document.getElementById('mode-banner');
 const modeSelectorEl = document.getElementById('mode-selector');
+const playerNameInput = document.getElementById('player-name');
 const startBtn = document.getElementById('btn-start');
+const openLbBtn = document.getElementById('btn-open-lb');
+const lbBtn = document.getElementById('btn-lb');
+const lbModalEl = document.getElementById('lb-modal');
+const lbListEl = document.getElementById('lb-list');
+const closeLbBtn = document.getElementById('btn-close-lb');
 const muteBtn = document.getElementById('btn-mute');
 const pauseBtn = document.getElementById('btn-pause');
 
@@ -86,6 +92,72 @@ function saveBestIfBetter(mode, val, lowerIsBetter = false) {
     } catch {}
   }
   return isBetter;
+}
+
+function getPlayerTag() {
+  const val = (playerNameInput.value || '').trim().toUpperCase().slice(0, 10);
+  return val || 'PLAYER';
+}
+
+function loadPlayerTag() {
+  try {
+    const saved = localStorage.getItem('neon_tetris_tag');
+    if (saved) playerNameInput.value = saved;
+  } catch {}
+}
+
+function loadLeaderboard(mode) {
+  try {
+    const raw = localStorage.getItem(`neon_tetris_lb_${mode}`);
+    return raw ? JSON.parse(raw) : [];
+  } catch {
+    return [];
+  }
+}
+
+function recordLeaderboard(mode, value, lines) {
+  const list = loadLeaderboard(mode);
+  const entry = { name: getPlayerTag(), value, lines, ts: Date.now() };
+  list.push(entry);
+  if (mode === 'sprint') {
+    list.sort((a, b) => a.value - b.value);
+  } else {
+    list.sort((a, b) => b.value - a.value);
+  }
+  const top5 = list.slice(0, 5);
+  try {
+    localStorage.setItem(`neon_tetris_lb_${mode}`, JSON.stringify(top5));
+  } catch {}
+  const idx = top5.indexOf(entry);
+  return idx >= 0 ? idx + 1 : null;
+}
+
+function renderLeaderboard(mode) {
+  document.querySelectorAll('[data-lb-mode]').forEach((t) => {
+    t.classList.toggle('active', t.dataset.lbMode === mode);
+  });
+  const list = loadLeaderboard(mode);
+  if (list.length === 0) {
+    lbListEl.innerHTML = '<div class="lb-empty">No runs recorded yet.<br/>Play a round to claim #1!</div>';
+    return;
+  }
+  const medals = ['🥇', '🥈', '🥉', '#4', '#5'];
+  lbListEl.innerHTML = list
+    .map((item, i) => {
+      const cls = i < 3 ? ` top${i + 1}` : '';
+      const valText = mode === 'sprint' ? formatTime(item.value) : `${item.value}`;
+      const safeName = item.name.replace(/[<>&"]/g, '');
+      return `<div class="lb-row${cls}"><span class="lb-rank">${medals[i]}</span><span class="lb-name">${safeName}</span><span class="lb-score">${valText}</span></div>`;
+    })
+    .join('');
+}
+
+function openLeaderboard(mode = selectedMode) {
+  if (isPlaying && !isPaused && !game.gameOver) {
+    togglePause();
+  }
+  renderLeaderboard(mode);
+  lbModalEl.classList.remove('hidden');
 }
 
 function updateBestDisplay() {
@@ -483,19 +555,25 @@ function triggerGameOver(customTitle = null) {
 
   modeSelectorEl.classList.remove('hidden');
   let isNewBest = false;
+  let lbRank = null;
   if (game.mode === 'sprint') {
     if (game.won) {
-      isNewBest = saveBestIfBetter('sprint', Number(game.elapsedTime.toFixed(1)), true);
+      const t = Number(game.elapsedTime.toFixed(1));
+      isNewBest = saveBestIfBetter('sprint', t, true);
+      lbRank = recordLeaderboard('sprint', t, game.lines);
       overlayTitle.textContent = 'SPRINT CLEAR!';
-      overlaySub.innerHTML = `Time: <strong>${formatTime(game.elapsedTime)}</strong>${isNewBest ? '<br/>🎉 NEW RECORD!' : ''}`;
+      overlaySub.innerHTML = `Time: <strong>${formatTime(game.elapsedTime)}</strong>${lbRank ? `<br/>🏆 RANK #${lbRank}!` : ''}`;
     } else {
       overlayTitle.textContent = 'GAME OVER';
       overlaySub.innerHTML = `Lines: ${game.lines}/40<br/>Score: <strong>${game.score}</strong>`;
     }
   } else {
     isNewBest = saveBestIfBetter(game.mode, game.score, false);
+    if (game.score > 0) {
+      lbRank = recordLeaderboard(game.mode, game.score, game.lines);
+    }
     overlayTitle.textContent = customTitle || 'GAME OVER';
-    overlaySub.innerHTML = `Score: <strong>${game.score}</strong> • Lines: ${game.lines}${isNewBest ? '<br/>🎉 NEW HIGH SCORE!' : ''}`;
+    overlaySub.innerHTML = `Score: <strong>${game.score}</strong> • Lines: ${game.lines}${isNewBest ? '<br/>🎉 NEW HIGH SCORE!' : lbRank ? `<br/>🏆 RANK #${lbRank}!` : ''}`;
   }
 
   updateBestDisplay();
@@ -604,6 +682,20 @@ function setupControls() {
       overlaySub.textContent = MODES[selectedMode].desc;
       updateBestDisplay();
     });
+  });
+
+  playerNameInput.addEventListener('input', () => {
+    try {
+      localStorage.setItem('neon_tetris_tag', getPlayerTag());
+    } catch {}
+  });
+
+  openLbBtn.addEventListener('click', () => openLeaderboard(selectedMode));
+  lbBtn.addEventListener('click', () => openLeaderboard(isPlaying ? game.mode : selectedMode));
+  closeLbBtn.addEventListener('click', () => lbModalEl.classList.add('hidden'));
+
+  document.querySelectorAll('[data-lb-mode]').forEach((tab) => {
+    tab.addEventListener('click', () => renderLeaderboard(tab.dataset.lbMode));
   });
 
   startBtn.addEventListener('click', async () => {
@@ -768,6 +860,7 @@ async function init() {
   boardLayer.addChild(dangerBorder);
 
   setupControls();
+  loadPlayerTag();
   updateBestDisplay();
   updateHud();
 

@@ -312,6 +312,118 @@ body {
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
 }
 
+.name-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.name-label {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: var(--muted);
+}
+
+.name-input {
+  width: 120px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: rgba(16, 22, 42, 0.95);
+  color: var(--cyan);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-align: center;
+  text-transform: uppercase;
+  outline: none;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.name-input:focus {
+  border-color: var(--cyan);
+  box-shadow: 0 0 10px rgba(0, 230, 255, 0.3);
+}
+
+.overlay-btns {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.secondary-btn {
+  padding: 12px 18px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: rgba(20, 28, 54, 0.9);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+}
+
+.secondary-btn:active {
+  transform: scale(0.95);
+}
+
+.lb-title {
+  font-size: 24px;
+}
+
+.lb-list {
+  width: 100%;
+  max-width: 270px;
+  background: rgba(16, 22, 42, 0.85);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 150px;
+}
+
+.lb-row {
+  display: grid;
+  grid-template-columns: 28px 1fr auto;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 6px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.lb-row.top1 { background: rgba(255, 210, 0, 0.14); color: #ffd200; }
+.lb-row.top2 { background: rgba(192, 210, 235, 0.12); color: #d8e4f5; }
+.lb-row.top3 { background: rgba(255, 140, 25, 0.12); color: #ff9f43; }
+
+.lb-rank {
+  font-weight: 900;
+}
+
+.lb-name {
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lb-score {
+  font-variant-numeric: tabular-nums;
+  color: var(--cyan);
+}
+
+.lb-empty {
+  color: var(--muted);
+  font-size: 12px;
+  margin: auto 0;
+}
+
 /* Mobile Controls */
 .controls {
   flex-shrink: 0;

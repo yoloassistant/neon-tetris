@@ -31,6 +31,7 @@
           <span id="lines-val" class="stat-value">0</span>
         </div>
         <div class="hud-actions">
+          <button id="btn-lb" class="icon-btn" aria-label="Leaderboard">🏆</button>
           <button id="btn-mute" class="icon-btn" aria-label="Toggle Sound">🔊</button>
           <button id="btn-pause" class="icon-btn" aria-label="Pause Game">⏸</button>
         </div>
@@ -65,7 +66,27 @@
           Classic survival with combos &amp; rising speed.
         </p>
         <div id="best-record" class="best-record"></div>
-        <button id="btn-start" class="primary-btn">PLAY</button>
+        <div class="name-row">
+          <label for="player-name" class="name-label">TAG</label>
+          <input id="player-name" class="name-input" type="text" maxlength="10" placeholder="PLAYER" />
+        </div>
+        <div class="overlay-btns">
+          <button id="btn-start" class="primary-btn">PLAY</button>
+          <button id="btn-open-lb" class="secondary-btn">🏆 RANKS</button>
+        </div>
+      </div>
+
+      <!-- Leaderboard Modal -->
+      <div id="lb-modal" class="overlay hidden">
+        <div class="overlay-title lb-title">LEADERBOARD</div>
+        <div id="lb-tabs" class="mode-selector">
+          <button class="mode-pill active" data-lb-mode="endless">ENDLESS</button>
+          <button class="mode-pill" data-lb-mode="sprint">SPRINT 40</button>
+          <button class="mode-pill" data-lb-mode="blitz">BLITZ 2:00</button>
+          <button class="mode-pill" data-lb-mode="chaos">CHAOS</button>
+        </div>
+        <div id="lb-list" class="lb-list"></div>
+        <button id="btn-close-lb" class="primary-btn">CLOSE</button>
       </div>
     </main>
 
