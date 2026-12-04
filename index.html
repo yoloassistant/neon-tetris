@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#070913" />
+  <title>NEON TETRIS</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/pixi.js@8.6.6/dist/pixi.min.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top HUD -->
+    <header class="hud">
+      <div class="preview-box">
+        <span class="preview-label">HOLD</span>
+        <canvas id="hold-canvas" class="preview-canvas" width="88" height="80"></canvas>
+      </div>
+
+      <div class="stats-bar">
+        <div class="stat">
+          <span class="stat-label">SCORE</span>
+          <span id="score-val" class="stat-value">0</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">LVL</span>
+          <span id="level-val" class="stat-value">1</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">LINES</span>
+          <span id="lines-val" class="stat-value">0</span>
+        </div>
+        <div class="hud-actions">
+          <button id="btn-mute" class="icon-btn" aria-label="Toggle Sound">🔊</button>
+          <button id="btn-pause" class="icon-btn" aria-label="Pause Game">⏸</button>
+        </div>
+      </div>
+
+      <div class="preview-box">
+        <span class="preview-label">NEXT</span>
+        <canvas id="next-canvas" class="preview-canvas" width="88" height="80"></canvas>
+      </div>
+    </header>
+
+    <!-- Fever Overdrive Meter -->
+    <div id="fever-wrap" class="fever-wrap">
+      <div id="fever-fill" class="fever-fill"></div>
+      <span id="fever-label" class="fever-label">FEVER 0%</span>
+    </div>
+
+    <!-- PixiJS Game Stage -->
+    <main class="stage-wrap">
+      <div id="mode-banner" class="mode-banner hidden"></div>
+      <div id="pixi-container"></div>
+
+      <div id="overlay" class="overlay">
+        <div id="overlay-title" class="overlay-title">NEON TETRIS</div>
+        <div id="mode-selector" class="mode-selector">
+          <button class="mode-pill active" data-mode="endless">ENDLESS</button>
+          <button class="mode-pill" data-mode="sprint">SPRINT 40</button>
+          <button class="mode-pill" data-mode="blitz">BLITZ 2:00</button>
+          <button class="mode-pill" data-mode="chaos">CHAOS</button>
+        </div>
+        <p id="overlay-sub" class="overlay-sub">
+          Classic survival with combos &amp; rising speed.
+        </p>
+        <div id="best-record" class="best-record"></div>
+        <button id="btn-start" class="primary-btn">PLAY</button>
+      </div>
+    </main>
+
+    <!-- Mobile Touch Controls -->
+    <footer class="controls">
+      <div class="dpad">
+        <button class="ctrl-btn" data-action="left" aria-label="Move Left">◀</button>
+        <button class="ctrl-btn" data-action="down" aria-label="Soft Drop">▼</button>
+        <button class="ctrl-btn" data-action="right" aria-label="Move Right">▶</button>
+      </div>
+      <div class="action-pad">
+        <button class="ctrl-btn" data-action="hold" aria-label="Hold Piece">⇄<span class="sub">HOLD</span></button>
+        <button class="ctrl-btn accent" data-action="drop" aria-label="Hard Drop">⤓<span class="sub">DROP</span></button>
+        <button class="ctrl-btn cyan" data-action="rotate" aria-label="Rotate">↻<span class="sub">ROT</span></button>
+      </div>
+    </footer>
+  </div>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
