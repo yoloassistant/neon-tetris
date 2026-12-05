@@ -97,8 +97,12 @@ export class TetrisGame {
     this.feverTime = 0;
     this.coins = [];
     this.lastCollectedCoins = [];
+    this.clocks = [];
+    this.lastCollectedClocks = [];
+    this.slowBonus = 0;
     this.justActivatedFever = false;
     this.locksSinceCoin = 0;
+    this.locksSinceClock = 0;
     this.lastMoveWasRotate = false;
     this.nextType = this.drawFromBag();
     this.nextSpecial = this.rollSpecial();
@@ -281,7 +285,11 @@ export class TetrisGame {
     const candidates = [];
     for (let r = 6; r < ROWS - 1; r++) {
       for (let c = 0; c < COLS; c++) {
-        if (this.grid[r][c] === null && !this.coins.some((cn) => cn.x === c && cn.y === r)) {
+        if (
+          this.grid[r][c] === null &&
+          !this.coins.some((cn) => cn.x === c && cn.y === r) &&
+          !this.clocks.some((ck) => ck.x === c && ck.y === r)
+        ) {
           candidates.push([c, r]);
         }
       }
@@ -291,6 +299,27 @@ export class TetrisGame {
     const coin = { x: cx, y: cy };
     this.coins.push(coin);
     return coin;
+  }
+
+  spawnClock() {
+    if (this.mode === 'sprint' || this.gameOver || this.clocks.length >= 2) return null;
+    const candidates = [];
+    for (let r = 6; r < ROWS - 1; r++) {
+      for (let c = 0; c < COLS; c++) {
+        if (
+          this.grid[r][c] === null &&
+          !this.coins.some((cn) => cn.x === c && cn.y === r) &&
+          !this.clocks.some((ck) => ck.x === c && ck.y === r)
+        ) {
+          candidates.push([c, r]);
+        }
+      }
+    }
+    if (candidates.length === 0) return null;
+    const [cx, cy] = candidates[Math.floor(Math.random() * candidates.length)];
+    const clock = { x: cx, y: cy };
+    this.clocks.push(clock);
+    return clock;
   }
 
   addGarbageRow() {
@@ -306,10 +335,13 @@ export class TetrisGame {
     );
     this.grid.push(garbageRow);
 
-    // Shift coins up by 1 row with the rising garbage
+    // Shift coins and clocks up by 1 row with the rising garbage
     this.coins = this.coins
       .map((cn) => ({ x: cn.x, y: cn.y - 1 }))
       .filter((cn) => cn.y >= 0);
+    this.clocks = this.clocks
+      .map((ck) => ({ x: ck.x, y: ck.y - 1 }))
+      .filter((ck) => ck.y >= 0);
 
     if (this.active && !this.isValid(this.active.matrix, this.active.x, this.active.y)) {
       this.active.y -= 1;
@@ -346,15 +378,40 @@ export class TetrisGame {
       }
       this.lastCollectedCoins.push(...hit);
     }
+
+    if (this.clocks.length > 0) {
+      const hitClocks = [];
+      this.clocks = this.clocks.filter((ck) => {
+        const touched = cells.some(([cx, cy]) => cx === ck.x && cy === ck.y);
+        if (touched) {
+          hitClocks.push(ck);
+          return false;
+        }
+        return true;
+      });
+      if (hitClocks.length > 0) {
+        for (const ck of hitClocks) {
+          if (this.mode === 'blitz') {
+            this.blitzTimeLeft += 5;
+          } else {
+            this.slowBonus = Math.min(0.28, this.slowBonus + 0.06);
+          }
+        }
+        this.lastCollectedClocks.push(...hitClocks);
+      }
+    }
+
     return hit;
   }
 
   consumeCollectedCoins() {
     const coins = this.lastCollectedCoins;
+    const clocks = this.lastCollectedClocks;
     const feverActivated = this.justActivatedFever;
     this.lastCollectedCoins = [];
+    this.lastCollectedClocks = [];
     this.justActivatedFever = false;
-    return { coins, feverActivated };
+    return { coins, clocks, feverActivated };
   }
 
   hardDrop() {
@@ -407,7 +464,7 @@ export class TetrisGame {
     const clearedRows = [...new Set(fullRows)].sort((a, b) => b - a);
     const laserTriggered = laserRows.size > 0;
 
-    // Collect coins touched by locked piece or cleared rows
+    // Collect coins & clocks touched by cleared rows
     const clearedRowSet = new Set(clearedRows);
     const collectedCoins = [];
     this.coins = this.coins.filter((cn) => {
@@ -419,6 +476,27 @@ export class TetrisGame {
       }
       return true;
     });
+    if (collectedCoins.length > 0) {
+      this.lastCollectedCoins.push(...collectedCoins);
+    }
+
+    const collectedClocks = [];
+    this.clocks = this.clocks.filter((ck) => {
+      const hitByPiece = lockedCells.some(([lx, ly]) => lx === ck.x && ly === ck.y);
+      const hitByClear = clearedRowSet.has(ck.y);
+      if (hitByPiece || hitByClear) {
+        collectedClocks.push(ck);
+        return false;
+      }
+      return true;
+    });
+    if (collectedClocks.length > 0) {
+      for (const _ of collectedClocks) {
+        if (this.mode === 'blitz') this.blitzTimeLeft += 5;
+        else this.slowBonus = Math.min(0.28, this.slowBonus + 0.06);
+      }
+      this.lastCollectedClocks.push(...collectedClocks);
+    }
 
     let x2Count = 0;
     let freezeTriggered = false;
@@ -440,13 +518,20 @@ export class TetrisGame {
         this.grid.unshift(Array(COLS).fill(null));
       }
 
-      // Shift remaining coins down for cleared rows below them
+      // Shift remaining coins and clocks down for cleared rows below them
       for (const cn of this.coins) {
         let shift = 0;
         for (const r of clearedRows) {
           if (cn.y < r) shift++;
         }
         cn.y += shift;
+      }
+      for (const ck of this.clocks) {
+        let shift = 0;
+        for (const r of clearedRows) {
+          if (ck.y < r) shift++;
+        }
+        ck.y += shift;
       }
 
       const prevLevel = this.level;
@@ -494,6 +579,11 @@ export class TetrisGame {
       if (this.locksSinceCoin >= 4) {
         this.locksSinceCoin = 0;
         this.spawnCoin();
+      }
+      this.locksSinceClock += 1;
+      if (this.locksSinceClock >= 6) {
+        this.locksSinceClock = 0;
+        this.spawnClock();
       }
 
       if (this.mode === 'sprint' && this.lines >= 40) {
@@ -544,6 +634,11 @@ export class TetrisGame {
       this.locksSinceCoin = 0;
       this.spawnCoin();
     }
+    this.locksSinceClock += 1;
+    if (this.locksSinceClock >= 6) {
+      this.locksSinceClock = 0;
+      this.spawnClock();
+    }
 
     if (!this.gameOver) this.spawnNext();
     return {
@@ -563,8 +658,10 @@ export class TetrisGame {
   }
 
   getDropInterval() {
-    let base = Math.max(0.085, 0.8 - (this.level - 1) * 0.065);
-    if (this.gravitySurgeTime > 0) base = Math.max(0.055, base * 0.45);
+    const timeFactor = this.elapsedTime * 0.0045;
+    const lineFactor = this.lines * 0.008;
+    let base = Math.min(0.78, Math.max(0.045, 0.78 - timeFactor - lineFactor + this.slowBonus));
+    if (this.gravitySurgeTime > 0) base = Math.max(0.04, base * 0.45);
     if (this.feverTime > 0) base *= 1.25;
     return base;
   }

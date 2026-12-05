@@ -51,6 +51,7 @@ let dangerBorder;
 let ghostSprites = [];
 let activeSprites = [];
 let coinOverlays = [];
+let clockOverlays = [];
 let specialOverlays = [];
 let lockedSprites = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
 
@@ -420,6 +421,34 @@ function addCoinOverlay(cx, cy, idx) {
   coinOverlays.push({ wrap, body, phase: idx * 1.4 });
 }
 
+function addClockOverlay(cx, cy, idx) {
+  const wrap = new PIXI.Container();
+  wrap.x = cx * CELL + CELL / 2;
+  wrap.y = cy * CELL + CELL / 2;
+
+  const glow = new PIXI.Sprite(sheet.textures['particle_glow']);
+  glow.anchor.set(0.5);
+  glow.scale.set(0.45);
+  glow.tint = 0x00e6ff;
+  glow.alpha = 0.6;
+  glow.blendMode = 'add';
+  wrap.addChild(glow);
+
+  const body = new PIXI.Graphics();
+  const r = CELL * 0.34;
+  body.circle(0, 0, r);
+  body.fill(0x09132e);
+  body.stroke({ width: 2.2, color: 0x00e6ff });
+  // Clock hands (12 o'clock & 3 o'clock)
+  body.moveTo(0, 0).lineTo(0, -r * 0.55);
+  body.moveTo(0, 0).lineTo(r * 0.45, 0);
+  body.stroke({ width: 2, color: 0xffffff, cap: 'round' });
+  wrap.addChild(body);
+
+  gridLayer.addChild(wrap);
+  clockOverlays.push({ wrap, body, phase: idx * 1.9 + 0.7 });
+}
+
 function addSpecialOverlay(x, y, special) {
   const labels = { x2: '2×', freeze: '❄', laser: '⚡' };
   const colors = { x2: 0xffd200, freeze: 0x80f5ff, laser: 0xffff66 };
@@ -446,6 +475,12 @@ function syncBoardSprites() {
     cn.wrap.destroy({ children: true });
   }
   coinOverlays = [];
+
+  for (const ck of clockOverlays) {
+    gridLayer.removeChild(ck.wrap);
+    ck.wrap.destroy({ children: true });
+  }
+  clockOverlays = [];
 
   for (const sp of specialOverlays) {
     gridLayer.removeChild(sp);
@@ -485,9 +520,12 @@ function syncBoardSprites() {
     }
   }
 
-  // Render rotating Fever coins
+  // Render rotating Fever coins & clocks
   game.coins.forEach((cn, idx) => {
     addCoinOverlay(cn.x, cn.y, idx);
+  });
+  game.clocks.forEach((ck, idx) => {
+    addClockOverlay(ck.x, ck.y, idx);
   });
 
   for (const s of ghostSprites) {
@@ -540,8 +578,8 @@ function triggerShake(magnitude, duration = 0.16) {
 }
 
 function flushCollectedCoins() {
-  const { coins, feverActivated } = game.consumeCollectedCoins();
-  if (coins.length === 0 && !feverActivated) return;
+  const { coins, clocks, feverActivated } = game.consumeCollectedCoins();
+  if (coins.length === 0 && clocks.length === 0 && !feverActivated) return;
 
   if (coins.length > 0) {
     for (const cn of coins) {
@@ -554,6 +592,18 @@ function flushCollectedCoins() {
       : `🪙 +${coins.length * 25}% FEVER!`;
     const first = coins[0];
     particles.emitFloatingText((first.x + 0.5) * CELL, first.y * CELL, label, 0xffd200);
+  }
+
+  if (clocks.length > 0) {
+    for (const ck of clocks) {
+      particles.emitLockBurst([[ck.x, ck.y]], CELL, 0x00e6ff);
+    }
+    vibrate(15);
+    sound.playSfx('rotate');
+    const firstCk = clocks[0];
+    const ckLabel = game.mode === 'blitz' ? `⏰ +${clocks.length * 5}s!` : '⏰ SLOWER!';
+    particles.emitFloatingText((firstCk.x + 0.5) * CELL, firstCk.y * CELL, ckLabel, 0x00e6ff);
+    updateBanner();
   }
 
   if (feverActivated) {
@@ -1007,6 +1057,10 @@ async function init() {
     for (const cn of coinOverlays) {
       cn.body.scale.x = Math.cos(pulseTime * 4.5 + cn.phase);
       cn.wrap.y += Math.sin(pulseTime * 3 + cn.phase) * 0.08;
+    }
+    for (const ck of clockOverlays) {
+      ck.body.scale.x = Math.cos(pulseTime * 3.8 + ck.phase);
+      ck.wrap.y += Math.sin(pulseTime * 2.8 + ck.phase) * 0.08;
     }
     for (const sp of specialOverlays) {
       sp.scale.set(0.92 + 0.12 * Math.sin(pulseTime * 6));
