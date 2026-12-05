@@ -5,6 +5,8 @@ import { ParticleSystem } from './particles.js';
 const CELL = 28;
 const BOARD_W = COLS * CELL;
 const BOARD_H = ROWS * CELL;
+const SCORE_API_URL =
+  'https://script.google.com/macros/s/AKfycby3np1gcVri2nxmdckhAI81VA0XV2dd0X-nV0KYiD1ft1PNSwBtf1xAXlOEcQXb0VUOuA/exec';
 
 const containerEl = document.getElementById('pixi-container');
 const scoreEl = document.getElementById('score-val');
@@ -128,13 +130,66 @@ function saveWelcomeTag() {
   tagModalEl.classList.add('hidden');
 }
 
+let remoteScores = { endless: [], sprint: [], blitz: [], chaos: [] };
+
 function loadLeaderboard(mode) {
+  if (remoteScores[mode] && remoteScores[mode].length > 0) {
+    return remoteScores[mode];
+  }
   try {
     const raw = localStorage.getItem(`neon_tetris_lb_${mode}`);
     return raw ? JSON.parse(raw) : [];
   } catch {
     return [];
   }
+}
+
+async function syncRemoteLeaderboard() {
+  try {
+    const res = await fetch(SCORE_API_URL, { cache: 'no-store' });
+    if (!res.ok) return;
+    const data = await res.json();
+    if (data && typeof data === 'object') {
+      remoteScores = data;
+      for (const m of Object.keys(MODES)) {
+        if (Array.isArray(data[m])) {
+          try {
+            localStorage.setItem(`neon_tetris_lb_${m}`, JSON.stringify(data[m]));
+          } catch {}
+        }
+      }
+      updateBestDisplay();
+      if (!lbModalEl.classList.contains('hidden')) {
+        const activeTab = document.querySelector('[data-lb-mode].active');
+        renderLeaderboard(activeTab ? activeTab.dataset.lbMode : selectedMode);
+      }
+      updateTagNotice(welcomeTagInput.value, welcomeTagNotice);
+      updateTagNotice(playerNameInput.value, tagNoticeEl);
+    }
+  } catch {}
+}
+
+async function submitRemoteScore(mode, name, value, lines) {
+  try {
+    const res = await fetch(SCORE_API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ mode, name, value, lines })
+    });
+    if (!res.ok) return;
+    const data = await res.json();
+    if (data && typeof data === 'object') {
+      remoteScores = data;
+      for (const m of Object.keys(MODES)) {
+        if (Array.isArray(data[m])) {
+          try {
+            localStorage.setItem(`neon_tetris_lb_${m}`, JSON.stringify(data[m]));
+          } catch {}
+        }
+      }
+      updateBestDisplay();
+    }
+  } catch {}
 }
 
 function tagExistsInLeaderboards(tag) {
@@ -182,6 +237,8 @@ function recordLeaderboard(mode, value, lines) {
   try {
     localStorage.setItem(`neon_tetris_lb_${mode}`, JSON.stringify(top5));
   } catch {}
+  remoteScores[mode] = top5;
+  submitRemoteScore(mode, tag, value, lines);
   const idx = top5.findIndex((item) => item.name === tag);
   return idx >= 0 ? idx + 1 : null;
 }
@@ -212,6 +269,7 @@ function openLeaderboard(mode = selectedMode) {
   }
   renderLeaderboard(mode);
   lbModalEl.classList.remove('hidden');
+  syncRemoteLeaderboard();
 }
 
 function updateBestDisplay() {
@@ -938,6 +996,7 @@ async function init() {
   }
   updateBestDisplay();
   updateHud();
+  syncRemoteLeaderboard();
 
   let pulseTime = 0;
   app.ticker.add((ticker) => {
